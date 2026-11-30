@@ -13,6 +13,9 @@ x-common-env: &common-env
   JWT_SECRET_KEY: ${JWT_SECRET_KEY}
   GITHUB_WEBHOOK_SECRET: ${GITHUB_WEBHOOK_SECRET}
   ALLOW_MOCK_LOGIN: "false"
+  # CrewAI builds its agents with an OpenAI client at import time and refuses to load without a key. The agents here
+  # only call deterministic tools, so this placeholder is never used for a real request.
+  OPENAI_API_KEY: "not-used"
   LANGFUSE_PUBLIC_KEY: ${LANGFUSE_PUBLIC_KEY:-}
   LANGFUSE_SECRET_KEY: ${LANGFUSE_SECRET_KEY:-}
   LANGFUSE_HOST: ${LANGFUSE_HOST:-}
@@ -129,6 +132,9 @@ services:
       GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD}
       GF_USERS_ALLOW_SIGN_UP: "false"
       GF_AUTH_ANONYMOUS_ENABLED: "false"
+      # Served through Caddy at https://<domain>/grafana
+      GF_SERVER_ROOT_URL: https://${SCEPTIC_DOMAIN}/grafana/
+      GF_SERVER_SERVE_FROM_SUB_PATH: "true"
     volumes:
       - ../../infra/grafana/provisioning/datasources:/etc/grafana/provisioning/datasources:ro
       - ../../infra/grafana/dashboards/definitions:/etc/grafana/provisioning/dashboards/definitions:ro

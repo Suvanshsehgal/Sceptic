@@ -9,6 +9,7 @@ import { FeaturesPage } from './components/FeaturesPage';
 import { FindingsPage } from './components/FindingsPage';
 import { DocsCenter } from './components/DocsCenter';
 import { DeploymentsPage } from './components/DeploymentsPage';
+import { LiveDemoPage } from './components/LiveDemoPage';
 import { AuthProvider } from './context/AuthContext';
 import { ErrorBoundary } from './components/ErrorBoundary';
 
@@ -22,7 +23,7 @@ const queryClient = new QueryClient({
 });
 
 function AppContent() {
-  const [currentTab, setCurrentTab] = useState<'dashboard' | 'projects' | 'audits' | 'features' | 'findings' | 'deployments' | 'docs'>('dashboard');
+  const [currentTab, setCurrentTab] = useState<'dashboard' | 'projects' | 'audits' | 'features' | 'findings' | 'deployments' | 'live-demo' | 'docs'>('dashboard');
   const [selectedAuditId, setSelectedAuditId] = useState<number | string | null>(null);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
@@ -75,6 +76,11 @@ function AppContent() {
         return {
           title: 'Deployments',
           subtitle: 'Live health, drift, and rollbacks',
+        };
+      case 'live-demo':
+        return {
+          title: 'Live demo',
+          subtitle: 'Break a deployed service and watch the agents recover it',
         };
       case 'docs':
         return {
@@ -142,6 +148,8 @@ function AppContent() {
           )}
 
           {currentTab === 'deployments' && <DeploymentsPage />}
+
+          {currentTab === 'live-demo' && <LiveDemoPage />}
 
           {currentTab === 'docs' && <DocsCenter />}
         </main>

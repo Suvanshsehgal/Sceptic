@@ -1,0 +1,65 @@
+# Live demo of the post-deployment agents, added on top of the normal stack:
+#   bash deploy/azure/deploy.sh --demo
+# or
+#   docker compose --env-file deploy/azure/.env -f deploy/azure/docker-compose.azure.yml \
+#     -f deploy/azure/docker-compose.demo.yml up -d --build
+#
+# Two releases of a small shop run side by side (blue-green). The router sends traffic to one of them, and a rollback
+# switches that traffic back. No container gets access to the Docker socket for this.
+
+x-shop: &shop
+  build:
+    context: ../../demo/shop
+  restart: unless-stopped
+  healthcheck:
+    test: ["CMD-SHELL", "curl -f http://localhost:8000/health || exit 1"]
+    interval: 15s
+    timeout: 5s
+    retries: 3
+
+services:
+  shop-v1:
+    <<: *shop
+    container_name: sceptic-shop-v1
+    environment:
+      APPLICATION_VERSION: "1.0.0"
+      COMMIT_SHA: shop-v1
+      ENVIRONMENT: production
+      SHOP_COLOR: "#7ccf9f"
+
+  shop-v2:
+    <<: *shop
+    container_name: sceptic-shop-v2
+    environment:
+      APPLICATION_VERSION: "2.0.0"
+      COMMIT_SHA: shop-v2
+      ENVIRONMENT: production
+      SHOP_COLOR: "#8fb0ff"
+
+  shop-router:
+    <<: *shop
+    container_name: sceptic-shop-router
+    command: ["uvicorn", "router:app", "--host", "0.0.0.0", "--port", "8000"]
+    environment:
+      SHOP_RELEASES: shop-v1=http://shop-v1:8000,shop-v2=http://shop-v2:8000
+      SHOP_SWITCH_TOKEN: ${SHOP_SWITCH_TOKEN:?Set SHOP_SWITCH_TOKEN in deploy/azure/.env}
+    # The router's /health reports the active release, which the demo breaks on purpose, so Docker does not check it.
+    healthcheck:
+      disable: true
+
+  backend:
+    environment:
+      DEMO_MODE: "true"
+      DEMO_OWNER_EMAIL: ${DEMO_OWNER_EMAIL:?Set DEMO_OWNER_EMAIL in deploy/azure/.env}
+      TARGET_SERVICE_URL: http://shop-router:8000
+      # Agent-to-agent calls go to this backend directly. The public address would reach the website instead.
+      SCEPTIC_SELF_URL: http://localhost:8000
+      SHOP_ROUTER_URL: http://shop-router:8000
+      SHOP_SWITCH_TOKEN: ${SHOP_SWITCH_TOKEN}
+      SHOP_PUBLIC_URL: /shop/
+      ROLLBACK_COMMAND: python /app/backend/switch_release.py {commit_sha}
+      WATCHDOG_WINDOW_SECONDS: "30"
+
+  prometheus:
+    volumes:
+      - ./prometheus.demo.yml:/etc/prometheus/prometheus.yml:ro

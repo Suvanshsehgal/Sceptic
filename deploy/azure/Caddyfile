@@ -11,6 +11,20 @@
 		}
 	}
 
+	# Grafana is served under /grafana (it still requires its own login). The prefix is kept, because Grafana is
+	# configured with GF_SERVER_SERVE_FROM_SUB_PATH.
+	handle /grafana* {
+		reverse_proxy grafana:3000
+	}
+
+	# The live demo shop (only running with docker-compose.demo.yml). Its admin and metrics routes stay private.
+	redir /shop /shop/
+	handle_path /shop/* {
+		@private path /admin* /metrics
+		respond @private 404
+		reverse_proxy shop-router:8000
+	}
+
 	# The service worker must always be revalidated, or an update would never be noticed.
 	@sw path /sw.js
 	header @sw Cache-Control "no-cache"

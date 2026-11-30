@@ -39,7 +39,13 @@ RUN cd /app/worker/tools/js && npm ci --no-audit --no-fund && npm cache clean --
 
 # Copy and install Python dependencies
 COPY worker/requirements.txt /app/requirements.txt
-RUN pip install --no-cache-dir -r /app/requirements.txt
+# semgrep pins an older opentelemetry that breaks crewai when both share one environment, so it gets its own
+# virtual environment and is exposed as a command (the worker runs it through shutil.which("semgrep")).
+RUN grep -vi "^semgrep" /app/requirements.txt > /tmp/req.txt \
+ && pip install --no-cache-dir -r /tmp/req.txt \
+ && python -m venv /opt/semgrep \
+ && /opt/semgrep/bin/pip install --no-cache-dir semgrep \
+ && ln -s /opt/semgrep/bin/semgrep /usr/local/bin/semgrep
 
 # Copy worker logic and backend modules (models & database required by worker tasks)
 COPY worker /app/worker

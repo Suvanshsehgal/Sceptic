@@ -113,6 +113,38 @@ export function executeRollback(deploymentId: string, body: RollbackRequest): Pr
   return postJson<RollbackExecution>(`/deployments/${deploymentId}/rollback`, body);
 }
 
+export type DemoAgentStatus = 'idle' | 'running' | 'waiting' | 'warn' | 'ok' | 'fail';
+
+export interface DemoState {
+  running: boolean;
+  phase: string;
+  auto_rollback: boolean;
+  recovery_seconds: number | null;
+  agents: Record<string, { status: DemoAgentStatus; detail: string }>;
+  events: { id: number; time: string; agent: string; level: string; message: string }[];
+  history: { time: string; health: string; error_rate: number | null; latency_p95: number | null }[];
+  deployment: { id: string; version: string; commit_sha: string; status: string } | null;
+  shop: {
+    active: string | null;
+    error?: string;
+    releases: {
+      commit_sha: string;
+      active: boolean;
+      healthy: boolean;
+      fault: { error_rate: number; latency_ms: number } | null;
+    }[];
+  };
+  shop_url: string;
+}
+
+export function fetchDemoState(): Promise<DemoState> {
+  return getJson<DemoState>('/live-demo/state');
+}
+
+export function postDemoAction(action: string, body?: unknown): Promise<unknown> {
+  return postJson(`/live-demo/${action}`, body);
+}
+
 export function auditStreamUrl(auditId: number | string, token: string | null): string {
   const query = token ? `?token=${encodeURIComponent(token)}` : '';
   return `${API_BASE}/audits/${auditId}/stream${query}`;

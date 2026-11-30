@@ -145,8 +145,16 @@ class PipelineWatchdog:
         latency_avg: Optional[float] = None
         latency_p95: Optional[float] = None
 
+        window = settings.WATCHDOG_WINDOW_SECONDS
+
+        def counted(selector: str) -> str:
+            return f"sum(increase({selector}[{window}s]))" if window > 0 else f"sum({selector})"
+
+        def series(name: str) -> str:
+            return f"rate({name}[{window}s])" if window > 0 else name
+
         # 1. Total Requests
-        total_res, err = await self._query_prometheus(client, "sum(http_requests_total)")
+        total_res, err = await self._query_prometheus(client, counted("http_requests_total"))
         if err is not None:
             findings.append(schemas.WatchdogFinding(
                 finding_type="METRIC_UNAVAILABLE",
@@ -176,7 +184,7 @@ class PipelineWatchdog:
             total_requests = None
 
         # 2. Error Requests (HTTP 5xx)
-        err_res, err_query_err = await self._query_prometheus(client, 'sum(http_requests_total{status_code=~"5.."})')
+        err_res, err_query_err = await self._query_prometheus(client, counted('http_requests_total{status_code=~"5.."}'))
         if err_query_err is not None:
             findings.append(schemas.WatchdogFinding(
                 finding_type="METRIC_UNAVAILABLE",
@@ -229,7 +237,7 @@ class PipelineWatchdog:
         # Try quantile over cumulative buckets
         p95_res, p95_err = await self._query_prometheus(
             client,
-            "histogram_quantile(0.95, sum by (le) (http_request_duration_seconds_bucket))"
+            f"histogram_quantile(0.95, sum by (le) ({series('http_request_duration_seconds_bucket')}))"
         )
         if p95_err is None and p95_res:
             try:
@@ -274,7 +282,7 @@ class PipelineWatchdog:
         # Average latency
         avg_res, _ = await self._query_prometheus(
             client,
-            "sum(http_request_duration_seconds_sum) / sum(http_request_duration_seconds_count)"
+            f"sum({series('http_request_duration_seconds_sum')}) / sum({series('http_request_duration_seconds_count')})"
         )
         if avg_res:
             try:

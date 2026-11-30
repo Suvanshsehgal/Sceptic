@@ -11,6 +11,10 @@ export BUILDX_BAKE_ENTITLEMENTS_FS=0
 
 ENV_FILE=deploy/azure/.env
 COMPOSE=(docker compose --env-file "$ENV_FILE" -f deploy/azure/docker-compose.azure.yml)
+# "deploy.sh --demo" adds the live demo shop for the post-deployment agents.
+if [ "${1:-}" = "--demo" ]; then
+  COMPOSE+=(-f deploy/azure/docker-compose.demo.yml)
+fi
 
 [ -f "$ENV_FILE" ] || { echo "Create $ENV_FILE first (copy deploy/azure/.env.azure.example and fill every value)."; exit 1; }
 if grep -qE '=(change-me|)$' <(grep -E '^(POSTGRES_PASSWORD|JWT_SECRET_KEY|GITHUB_WEBHOOK_SECRET|GRAFANA_ADMIN_PASSWORD|SCEPTIC_DOMAIN)=' "$ENV_FILE"); then

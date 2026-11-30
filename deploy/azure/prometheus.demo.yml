@@ -1,0 +1,12 @@
+global:
+  scrape_interval: 5s
+  evaluation_interval: 5s
+
+# Live demo: the Watchdog sums http_requests_total across all jobs, so only the demo shop router is scraped.
+scrape_configs:
+  - job_name: "shop-router"
+    metrics_path: "/metrics"
+    scrape_interval: 5s
+    scrape_timeout: 4s
+    static_configs:
+      - targets: ["shop-router:8000"]

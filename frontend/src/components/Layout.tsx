@@ -6,6 +6,7 @@ import {
   Sparkles,
   AlertTriangle,
   Rocket,
+  Radio,
   BookOpen,
   Menu,
   X,
@@ -38,6 +39,7 @@ const NAV_SECTIONS: { title: string; items: NavItem[] }[] = [
     items: [
       { id: 'projects', label: 'Projects', icon: FolderGit2 },
       { id: 'deployments', label: 'Deployments', icon: Rocket },
+      { id: 'live-demo', label: 'Live demo', icon: Radio },
     ],
   },
   { title: '', items: [{ id: 'docs', label: 'Documentation', icon: BookOpen }] },

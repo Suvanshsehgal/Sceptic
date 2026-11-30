@@ -16,8 +16,9 @@ const SHELL_CACHE = `sceptic-shell-${CACHE_VERSION}`;
 const ASSET_CACHE = `sceptic-assets-${CACHE_VERSION}`;
 const SHELL_URLS = ['/', '/manifest.webmanifest', '/favicon.svg', '/icons/icon-192.png', '/icons/icon-512.png'];
 
-// Paths that must always reach the network. Matches the API proxy prefix and the backend's auth routes.
-const NEVER_CACHE = [/^\/api(\/|$)/, /^\/auth(\/|$)/];
+// Paths that must always reach the network. Matches the API proxy prefix, the backend's auth routes, and the other
+// sites served on the same domain (their pages must not replace the cached portal shell).
+const NEVER_CACHE = [/^\/api(\/|$)/, /^\/auth(\/|$)/, /^\/shop(\/|$)/, /^\/grafana(\/|$)/];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(

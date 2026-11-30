@@ -56,6 +56,7 @@ import a2a_subset as a2a  # in-house A2A subset (the official SDK is used by a2a
 import a2a_interop
 import adk_agents
 import reports
+import live_demo
 from pydantic import BaseModel, Field
 
 try:
@@ -115,6 +116,9 @@ app.add_middleware(
 
 # Phase D: the CrewAI Rollback Advisor, served over the official A2A protocol (a2a-sdk) at /a2a-interop/advisor.
 app.mount(a2a_interop.ADVISOR_PATH, a2a_interop.build_advisor_app())
+
+# Live demo of the post-deployment agents. Every route answers 404 unless DEMO_MODE=true.
+app.include_router(live_demo.router)
 
 # Temporary in-memory state store for CSRF validation during OAuth flow
 oauth_states = {}

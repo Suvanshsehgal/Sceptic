@@ -107,6 +107,7 @@ class AuditService:
         # Detect overall language distribution
         lang_stats = self.detector.detect_languages(target_path)
 
+        # CONTEXT SHARING AND STATE UPDATES 
         if progress_callback:
             progress_callback("START", f"Discovered {len(target_files)} source file(s) across languages: {', '.join([l['name'] for l in lang_stats.get('languages', [])])}.")
 

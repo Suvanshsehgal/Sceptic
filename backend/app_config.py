@@ -45,6 +45,12 @@ class Settings:
         return int(os.getenv("WATCHDOG_LOOKBACK_MINUTES", "5"))
 
     @property
+    def WATCHDOG_WINDOW_SECONDS(self) -> int:
+        # 0 (default) measures all requests since the target started. A positive value measures only the recent window,
+        # so old healthy traffic cannot hide new errors and a recovered service reads as healthy again.
+        return int(os.getenv("WATCHDOG_WINDOW_SECONDS", "0"))
+
+    @property
     def ROLLBACK_HEALTH_TIMEOUT(self) -> float:
         return float(os.getenv("ROLLBACK_HEALTH_TIMEOUT", "15.0"))
 
